@@ -248,6 +248,12 @@ Medic:
 - [ ] Death, disconnect, class change and disabling the plugin clean up Medic state
 - [ ] Healing and the beam still work after a map change
 
+Heavy:
+- [ ] `!mini`, `!sand` and `!fist` work only for a living Heavy
+- [ ] The M60 minigun delays firing for spin-up, refills its clip, and slows movement while firing
+- [ ] Eating the Sandvich prevents attacking, slows movement, heals to max when complete, and observes cooldown
+- [ ] Class change, death and disconnect clean up Heavy state and plugin-given weapons
+
 ## Roadmap
 
 **Phase 2: abilities.** Add [Left4DHooks](https://forums.alliedmods.net/showthread.php?t=321696)

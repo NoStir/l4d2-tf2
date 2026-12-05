@@ -3,7 +3,7 @@
 A free fan mod: play as the nine TF2 classes as Survivors in Left 4 Dead 2.
 Built as a SourceMod plugin running on a dedicated server.
 
-**Working on it with someone?** See [CONTRIBUTING.md](CONTRIBUTING.md): one plugin per
+**Working on it with someone?** New to git? Start with [GETTING_STARTED.md](GETTING_STARTED.md). Otherwise see [CONTRIBUTING.md](CONTRIBUTING.md): one plugin per
 class, how to build, and why TF2's files never go in the repo.
 
 ## Status

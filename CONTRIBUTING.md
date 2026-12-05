@@ -29,15 +29,18 @@ without touching the same files.
 
 ## Setup
 
+**New to git and GitHub? Follow [GETTING_STARTED.md](GETTING_STARTED.md) instead; it covers
+all of this step by step.**
+
 You need Windows, L4D2 and TF2 (both installed through Steam), Python 3 and git.
 
-1. **Compiler:** download the Windows **SourceMod 1.12** zip from
+1. **Compiler:** run `.\setup` (it downloads it for you), or download the Windows **SourceMod 1.12** zip from
    https://www.sourcemod.net/downloads.php and extract it into `tools\sourcemod\`
    (git ignores that folder), so `tools\sourcemod\addons\sourcemod\scripting\spcomp.exe` exists.
 2. **Build the plugins:**
    ```powershell
-   .\tools\build_plugins.ps1                 # all of them, into build\
-   .\tools\build_plugins.ps1 tf2c_soldier    # just one
+   .\build                 # all of them, into build\
+   .\build tf2c_soldier    # just one
    ```
 3. **Build the TF2 assets** (models, sounds): the three commands under "TF2 assets" in
    `README.md`. They read your own TF2 install.

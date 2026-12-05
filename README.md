@@ -8,13 +8,14 @@ class, how to build, and why TF2's files never go in the repo.
 
 ## Status
 
-**Prototype. Core, Engineer and Medic compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
+**Prototype. Core, Engineer, Medic and Heavy compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
 
 | Plugin | What it does |
 |---|---|
 | `tf2classes.smx` (core, required) | `!class` menu, per-class health and speed, Scout double jump. Gives other plugins `TF2C_GetClientClass()` and `TF2C_OnClassChanged` (see `include/tf2classes.inc`). |
 | `tf2c_engineer.smx` | Engineer metal and buildings. |
 | `tf2c_medic.smx` | Medigun healing and ÜberCharge. |
+| `tf2c_heavy.smx` | Minigun, Sandvich and melee abilities. |
 
 Core details:
 - Max health is the TF2 value ÷ ~1.5, so the Medic sits at L4D2's stock 100.
@@ -107,6 +108,17 @@ Medigun mode blocks the currently equipped gun from firing or reloading and draw
 healing. This first pass does not include a TF2 first-person Medigun model or overhealing.
 The healing rate, range, charge time and duration are configurable with `tf2c_medic_*`
 ConVars. No additional player VPK assets are needed for this version.
+
+## Heavy
+
+**Commands:** `!mini` equips L4D2's M60 as a minigun stand-in. It takes 0.9 seconds to spin up,
+has its 150-round clip replenished while selected, and slows movement while firing. `!sand`
+starts a 3-second eat that prevents attacks and slows movement; on completion it restores
+permanent health up to Heavy's max, then has a 30-second cooldown. `!fist` equips L4D2's melee
+weapon as a fists stand-in.
+
+This prototype uses the stock M60 and melee models; it does not yet show TF2's minigun, fists,
+or Sandvich. Settings are configurable with `tf2c_heavy_*` ConVars.
 
 ## TF2 assets (`tf2c_assets.vpk`)
 
@@ -247,7 +259,7 @@ as a dependency (better speed control, weapon hooks, director access).
 | Soldier | Rocket launcher (grenade launcher retune) + rocket jumping |
 | Pyro | Flamethrower (short-range fire cone), airblast to shove Specials |
 | Demoman | Sticky bombs, detonated with right-click |
-| Heavy | Minigun (M60 retune: spin-up, unlimited ammo, slow while firing) |
+| Heavy | Minigun (M60 stand-in), Sandvich and fists ✅ (prototype; needs in-game testing) |
 | Engineer | Sentry, Dispenser, Teleporters ✅ |
 | Medic | Healing beam on a teammate, ÜberCharge = brief invulnerability ✅ (prototype; needs in-game testing) |
 | Sniper | Charged headshots, Jarate to stun |

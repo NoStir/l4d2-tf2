@@ -116,10 +116,11 @@ and `!fist` equips a fireaxe melee stand-in. Each command calls a separate abili
 the future `tf2c_loadout.smx` can trigger the mechanics through the real items.
 
 **Minigun:** spins up in 0.75 s, then fires four 9-damage bullets every 0.1 s with 0.08 base
-spread. It starts with 200 ammo and consumes four units per volley. TF2's initial damage
+spread. It starts with 200 ammo and consumes one unit per volley. TF2's initial damage
 penalty ramps from 0.5 to 1.0 during the first second, while spread tightens from 1.5x to 1x.
 Movement while spun up is 0.48x (TF2's 110/230 speed ratio). The M60 is only a temporary
 model stand-in; the plugin simulates the TF2 bullets instead of using the M60's firing damage.
+Ammo piles refill the M60 (automatically on pickup, or with USE while looking at a nearby pile).
 
 **Sandvich:** four bites, 0.75 s apart, each heal 50 permanent L4D2 HP (TF2's 75 HP per bite,
 scaled by the core's 1.5 HP ratio). Cooldown is 30 s. Eating locks movement and attacks;
@@ -263,7 +264,8 @@ Heavy:
 - [ ] Minigun spins up in 0.75 s; fires four 9-damage, 0.08-spread bullets every 0.1 s
 - [ ] Initial minigun damage/spread penalties ramp correctly over one second
 - [ ] Spun-up minigun movement is 0.48x and restores on switching weapon, death and incap
-- [ ] Each volley consumes four ammo; ammo reaches zero and is not replenished
+- [ ] Each four-bullet volley consumes one ammo; ammo reaches zero and ammo piles refill it
+- [ ] Picking up ammo or using a nearby ammo pile refills the minigun
 - [ ] Sandvich heals 50 permanent HP on each of four bites, then observes its 30 s cooldown
 - [ ] Eating cancels on incap, ledge hang, Special Infected pin, death or class change
 - [ ] `!fist` spawns the fireaxe script on two campaigns and hits for 65 every 0.8 s

@@ -8,12 +8,13 @@ class, how to build, and why TF2's files never go in the repo.
 
 ## Status
 
-**Prototype. Both plugins compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
+**Prototype. Core, Engineer and Medic compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
 
 | Plugin | What it does |
 |---|---|
 | `tf2classes.smx` (core, required) | `!class` menu, per-class health and speed, Scout double jump. Gives other plugins `TF2C_GetClientClass()` and `TF2C_OnClassChanged` (see `include/tf2classes.inc`). |
 | `tf2c_engineer.smx` | Engineer metal and buildings. |
+| `tf2c_medic.smx` | Medigun healing and ÜberCharge. |
 
 Core details:
 - Max health is the TF2 value ÷ ~1.5, so the Medic sits at L4D2's stock 100.
@@ -89,6 +90,20 @@ L4D2 stand-ins: mounted minigun, ammo stack, manhole cover.
 **Not ported yet:** TF2's own particle effects (the real heal beam, teleporter glow and charge
 effects). L4D2 can't load TF2's particle files as they are, so the heal beam is a plain beam
 and muzzle flashes / rocket trails use L4D2's weapon particles.
+
+## Medic
+
+**Commands:** `!heal` toggles Medigun mode. While it is out, click a nearby Survivor to lock
+on and heal them continuously (24 HP/s by default) while they remain in range and visible.
+Click the same Survivor or empty space to stop healing; click another Survivor to switch.
+Healing builds ÜberCharge. At 100%, use `!uber` or secondary fire. A full charge lasts
+8 seconds and protects the Medic and the selected patient when it is activated. The default
+charge time is 40 seconds of connected healing.
+
+Medigun mode blocks the currently equipped gun from firing and draws a simple blue beam while
+healing. This first pass does not include a TF2 first-person Medigun model or overhealing.
+The healing rate, range, charge time and duration are configurable with `tf2c_medic_*`
+ConVars. No additional player VPK assets are needed for this version.
 
 ## TF2 assets (`tf2c_assets.vpk`)
 
@@ -208,6 +223,15 @@ TF2 models:
 - [ ] Teleporting lands you on top of the exit pad, not inside it
 - [ ] TF2 sounds play: shooting, scan pings, wrench clanks, dispenser hum/heal, teleporter spin
 
+Medic:
+- [ ] `!heal` toggles Medigun mode only for a living Medic
+- [ ] Clicking a nearby Survivor locks healing on them while they stay in range and visible
+- [ ] Clicking the same Survivor or empty space stops healing; clicking another switches target
+- [ ] Charge reaches 100% after the configured time and stops increasing while full
+- [ ] `!uber` and secondary fire both activate a full charge
+- [ ] ÜberCharge protects the Medic and the aimed-at patient for its configured duration
+- [ ] Death, disconnect, class change and disabling the plugin clean up Medic state
+
 ## Roadmap
 
 **Phase 2: abilities.** Add [Left4DHooks](https://forums.alliedmods.net/showthread.php?t=321696)
@@ -221,9 +245,13 @@ as a dependency (better speed control, weapon hooks, director access).
 | Demoman | Sticky bombs, detonated with right-click |
 | Heavy | Minigun (M60 retune: spin-up, unlimited ammo, slow while firing) |
 | Engineer | Sentry, Dispenser, Teleporters ✅ |
-| Medic | Healing beam on a teammate, ÜberCharge = brief invulnerability |
+| Medic | Healing beam on a teammate, ÜberCharge = brief invulnerability ✅ (prototype; needs in-game testing) |
 | Sniper | Charged headshots, Jarate to stun |
 | Spy | Cloak so the horde ignores you, backstab for instant kills on Specials |
 
 **Phase 3: looks.** Port the TF2 models, first-person arms and voice lines,
 then set each player's model from their class.
+
+Coach-to-Heavy needs a Heavy model retargeted to L4D2's survivor skeleton. The raw TF2
+Heavy model has a different skeleton and animation set, so swapping its model path directly
+would likely break Coach's animations.

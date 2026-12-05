@@ -8,13 +8,14 @@ class, how to build, and why TF2's files never go in the repo.
 
 ## Status
 
-**Prototype. Core, Engineer and Medic compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
+**Prototype. Core, Engineer, Medic and Heavy compile cleanly on SourceMod 1.12 (`build/`); not yet tested in-game.**
 
 | Plugin | What it does |
 |---|---|
 | `tf2classes.smx` (core, required) | `!class` menu, per-class health and speed, Scout double jump. Gives other plugins `TF2C_GetClientClass()` and `TF2C_OnClassChanged` (see `include/tf2classes.inc`). |
 | `tf2c_engineer.smx` | Engineer metal and buildings. |
 | `tf2c_medic.smx` | Medigun healing and ÜberCharge. |
+| `tf2c_heavy.smx` | Minigun, Sandvich and melee abilities. |
 
 Core details:
 - Max health is the TF2 value ÷ ~1.5, so the Medic sits at L4D2's stock 100.
@@ -107,6 +108,26 @@ Medigun mode blocks the currently equipped gun from firing or reloading and draw
 healing. This first pass does not include a TF2 first-person Medigun model or overhealing.
 The healing rate, range, charge time and duration are configurable with `tf2c_medic_*`
 ConVars. No additional player VPK assets are needed for this version.
+
+## Heavy
+
+**Temporary commands:** `!mini` equips the stock M60 stand-in, `!sand` starts a Sandvich eat,
+and `!fist` equips a fireaxe melee stand-in. Each command calls a separate ability function so
+the future `tf2c_loadout.smx` can trigger the mechanics through the real items.
+
+**Minigun:** spins up in 0.75 s, then fires four 9-damage bullets every 0.1 s with 0.08 base
+spread. It starts with 200 ammo and consumes four units per volley. TF2's initial damage
+penalty ramps from 0.5 to 1.0 during the first second, while spread tightens from 1.5x to 1x.
+Movement while spun up is 0.48x (TF2's 110/230 speed ratio). The M60 is only a temporary
+model stand-in; the plugin simulates the TF2 bullets instead of using the M60's firing damage.
+
+**Sandvich:** four bites, 0.75 s apart, each heal 50 permanent L4D2 HP (TF2's 75 HP per bite,
+scaled by the core's 1.5 HP ratio). Cooldown is 30 s. Eating locks movement and attacks;
+incapacitation, ledge hangs or Special Infected pins cancel it.
+
+**Fists:** the temporary fireaxe stand-in deals 65 damage no more than once every 0.8 s.
+The minigun and fireaxe visuals are temporary; class weapon ownership will move to the
+loadout plugin. Defaults are configurable with `tf2c_heavy_*` ConVars.
 
 ## TF2 assets (`tf2c_assets.vpk`)
 
@@ -236,6 +257,19 @@ Medic:
 - [ ] Death, disconnect, class change and disabling the plugin clean up Medic state
 - [ ] Healing and the beam still work after a map change
 
+Heavy:
+- [ ] `!mini`, `!sand` and `!fist` work only for a living Heavy
+- [ ] `!mini` replaces the existing primary without dropping it, and starts with 200 ammo
+- [ ] Minigun spins up in 0.75 s; fires four 9-damage, 0.08-spread bullets every 0.1 s
+- [ ] Initial minigun damage/spread penalties ramp correctly over one second
+- [ ] Spun-up minigun movement is 0.48x and restores on switching weapon, death and incap
+- [ ] Each volley consumes four ammo; ammo reaches zero and is not replenished
+- [ ] Sandvich heals 50 permanent HP on each of four bites, then observes its 30 s cooldown
+- [ ] Eating cancels on incap, ledge hang, Special Infected pin, death or class change
+- [ ] `!fist` spawns the fireaxe script on two campaigns and hits for 65 every 0.8 s
+- [ ] Map changes restart the think timer and clear timed state without leaving a slowdown
+- [ ] Disabling/unloading the plugin restores player state
+
 ## Roadmap
 
 **Phase 2: abilities.** Add [Left4DHooks](https://forums.alliedmods.net/showthread.php?t=321696)
@@ -247,7 +281,7 @@ as a dependency (better speed control, weapon hooks, director access).
 | Soldier | Rocket launcher (grenade launcher retune) + rocket jumping |
 | Pyro | Flamethrower (short-range fire cone), airblast to shove Specials |
 | Demoman | Sticky bombs, detonated with right-click |
-| Heavy | Minigun (M60 retune: spin-up, unlimited ammo, slow while firing) |
+| Heavy | TF2-like minigun mechanics, Sandvich bites and fists ✅ (prototype; needs in-game testing) |
 | Engineer | Sentry, Dispenser, Teleporters ✅ |
 | Medic | Healing beam on a teammate, ÜberCharge = brief invulnerability ✅ (prototype; needs in-game testing) |
 | Sniper | Charged headshots, Jarate to stun |
@@ -259,3 +293,4 @@ then set each player's model from their class.
 Coach-to-Heavy needs a Heavy model retargeted to L4D2's survivor skeleton. The raw TF2
 Heavy model has a different skeleton and animation set, so swapping its model path directly
 would likely break Coach's animations.
+

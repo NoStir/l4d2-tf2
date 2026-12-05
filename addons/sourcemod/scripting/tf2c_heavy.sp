@@ -23,6 +23,7 @@
 #define TEAM_SURVIVOR   2
 #define TEAM_INFECTED   3
 #define HEAVY_TICK      0.05
+#define HEAVY_AMMO_USE_RANGE 100.0
 #define MAX_EDICTS      2048
 #define WEAPON_SLOT_PRIMARY   0
 #define WEAPON_SLOT_SECONDARY 1
@@ -65,6 +66,7 @@ int   g_iMinigunAmmo[MAXPLAYERS + 1];
 int   g_iSandwichBitesRemaining[MAXPLAYERS + 1];
 int   g_iMinigun[MAXPLAYERS + 1];
 int   g_iFistsWeapon[MAXPLAYERS + 1];
+int   g_iLastButtons[MAXPLAYERS + 1];
 int   g_iBeamSprite = -1;
 bool  g_bDamageHooked[MAX_EDICTS];
 
@@ -96,7 +98,7 @@ public void OnPluginStart()
 		"Minigun spin-up time (TF_MINIGUN_SPINUP_TIME).", FCVAR_NONE, true, 0.1, true, 5.0);
 	// TF2 scripts/playerclasses/heavyweapons.ctx: tf_ammo_primary = 200.
 	g_cvMinigunAmmo = CreateConVar("tf2c_heavy_minigun_ammo", "200",
-		"Minigun ammo units; one volley consumes four.", FCVAR_NONE, true, 1.0, true, 1000.0);
+		"Minigun ammo units; each four-bullet volley consumes one.", FCVAR_NONE, true, 1.0, true, 1000.0);
 	// TF2 scripts/tf_weapon_minigun.ctx: four bullets, 9 damage, 0.1 s fire delay, 0.08 spread.
 	g_cvMinigunDamage = CreateConVar("tf2c_heavy_minigun_damage", "9.0",
 		"Damage per minigun bullet (TF2 minigun weapon data).", FCVAR_NONE, true, 1.0, true, 100.0);
@@ -135,6 +137,7 @@ public void OnPluginStart()
 	RegConsoleCmd("sm_mini", Command_Minigun, "Heavy: equip the minigun");
 	RegConsoleCmd("sm_sand", Command_Sandwich, "Heavy: eat the Sandvich");
 	RegConsoleCmd("sm_fist", Command_Fists, "Heavy: equip fists");
+	HookEvent("ammo_pickup", Event_AmmoPickup);
 	HookEvent("player_death", Event_PlayerDeath);
 
 	for (int client = 1; client <= MaxClients; client++)
@@ -202,6 +205,7 @@ public void OnClientDisconnect(int client)
 {
 	ResetHeavyState(client, true, true);
 	g_fNextFistAttack[client] = 0.0;
+	g_iLastButtons[client] = 0;
 	SDKUnhook(client, SDKHook_OnTakeDamage, Hook_OnTakeDamage);
 }
 
@@ -385,14 +389,23 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (client < 1 || client > MaxClients)
 		return Plugin_Continue;
 
+	int lastButtons = g_iLastButtons[client];
+	g_iLastButtons[client] = buttons;
+
+	if (!g_bEating[client] && g_cvEnabled.BoolValue && CanUseHeavyAction(client)
+		&& (buttons & IN_USE) && !(lastButtons & IN_USE)
+		&& FindAmmoPileInReach(client) != -1
+		&& FindWeapon(client, "weapon_rifle_m60") != -1)
+	{
+		RefillMinigunAmmo(client);
+	}
+
 	if (g_bEating[client])
 	{
 		if (!CanEatSandwich(client))
 		{
 			CancelEating(client);
 			StopMinigunFiring(client);
-			g_bMinigunOut[client] = false;
-			g_fSandwichReadyAt[client] = 0.0;
 			g_fNextFistAttack[client] = 0.0;
 			return Plugin_Continue;
 		}
@@ -407,8 +420,6 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if (IsLiveHeavy(client) && !CanUseHeavyAction(client))
 	{
 		StopMinigunFiring(client);
-		g_bMinigunOut[client] = false;
-		g_fSandwichReadyAt[client] = 0.0;
 		g_fNextFistAttack[client] = 0.0;
 		return Plugin_Continue;
 	}
@@ -461,8 +472,6 @@ public Action Timer_HeavyThink(Handle timer)
 		{
 			CancelEating(client);
 			StopMinigunFiring(client);
-			g_bMinigunOut[client] = false;
-			g_fSandwichReadyAt[client] = 0.0;
 			g_fNextFistAttack[client] = 0.0;
 			continue;
 		}
@@ -472,7 +481,6 @@ public Action Timer_HeavyThink(Handle timer)
 			if (!CanEatSandwich(client))
 			{
 				CancelEating(client);
-				g_fSandwichReadyAt[client] = 0.0;
 				g_fNextFistAttack[client] = 0.0;
 			}
 			else
@@ -521,6 +529,14 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 		ResetHeavyState(client, true, true);
+}
+
+public void Event_AmmoPickup(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && g_cvEnabled.BoolValue && IsLiveHeavy(client)
+		&& FindWeapon(client, "weapon_rifle_m60") != -1)
+		RefillMinigunAmmo(client);
 }
 
 bool CanUseHeavyCommand(int client)
@@ -594,6 +610,44 @@ int FindWeapon(int client, const char[] classname)
 			return weapon;
 	}
 	return -1;
+}
+
+int FindAmmoPileInReach(int client)
+{
+	float eye[3], eyeAngles[3], viewDirection[3], position[3], direction[3];
+	GetClientEyePosition(client, eye);
+	GetClientEyeAngles(client, eyeAngles);
+	GetAngleVectors(eyeAngles, viewDirection, NULL_VECTOR, NULL_VECTOR);
+
+	int pile = -1;
+	while ((pile = FindEntityByClassname(pile, "weapon_ammo_spawn")) != -1)
+	{
+		GetEntPropVector(pile, Prop_Data, "m_vecAbsOrigin", position);
+		SubtractVectors(position, eye, direction);
+		if (GetVectorLength(direction) > HEAVY_AMMO_USE_RANGE)
+			continue;
+		NormalizeVector(direction, direction);
+		if (GetVectorDotProduct(direction, viewDirection) >= 0.7)
+			return pile;
+	}
+	return -1;
+}
+
+void RefillMinigunAmmo(int client)
+{
+	int weapon = FindWeapon(client, "weapon_rifle_m60");
+	if (weapon == -1)
+		return;
+
+	int maxAmmo = g_cvMinigunAmmo.IntValue;
+	if (g_bMinigunAmmoInitialized[client] && g_iMinigunAmmo[client] >= maxAmmo)
+		return;
+
+	g_bMinigunAmmoInitialized[client] = true;
+	g_iMinigunAmmo[client] = maxAmmo;
+	g_bMinigunEmptyWarned[client] = false;
+	SetEntProp(weapon, Prop_Send, "m_iClip1", maxAmmo);
+	PrintToChat(client, "\x04[TF2C]\x01 Minigun ammo refilled: \x05%d\x01.", maxAmmo);
 }
 
 bool IsMinigun(int weapon)
@@ -691,14 +745,13 @@ void FireMinigunVolley(int client, float now)
 	float spread = g_cvMinigunSpread.FloatValue * (1.5 - 0.5 * spreadProgress);
 
 	int bullets = g_cvMinigunBullets.IntValue;
-	if (bullets > g_iMinigunAmmo[client])
-		bullets = g_iMinigunAmmo[client];
 
 	float tracerStart[3], tracerEnd[3];
 	for (int bullet = 0; bullet < bullets; bullet++)
 		FireMinigunBullet(client, damage, spread, tracerStart, tracerEnd);
 
-	g_iMinigunAmmo[client] -= bullets;
+	// TF2 CTFMinigun::SharedAttack fires one volley, so the burst costs one ammo unit.
+	g_iMinigunAmmo[client]--;
 	if (g_iMinigun[client] > MaxClients && IsValidEntity(g_iMinigun[client]))
 		SetEntProp(g_iMinigun[client], Prop_Send, "m_iClip1", g_iMinigunAmmo[client]);
 
@@ -898,6 +951,7 @@ void ResetHeavyState(int client, bool removeMinigun, bool resetCooldown)
 	g_iMinigunAmmo[client] = 0;
 	g_bMinigunAmmoInitialized[client] = false;
 	g_bMinigunEmptyWarned[client] = false;
+	g_iLastButtons[client] = 0;
 	if (resetCooldown)
 		g_fSandwichReadyAt[client] = 0.0;
 }

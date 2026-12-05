@@ -1,5 +1,9 @@
 # Working on TF2 Classes for L4D2
 
+**Using an AI coding agent?** Point it at [AGENTS.md](AGENTS.md) (Claude Code loads it
+automatically through `CLAUDE.md`). It covers the same workflow as this page, plus a checklist
+of plugin bugs we've already hit.
+
 ## How the code is split
 
 Each class is its own SourceMod plugin, so two people can work on different classes

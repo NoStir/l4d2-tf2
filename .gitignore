@@ -1,0 +1,19 @@
+# TF2 content extracted from a local TF2 install (models, materials, sounds).
+# It's Valve's: never commit it. Everyone builds it themselves with
+# tools/build_assets.py, see CONTRIBUTING.md.
+/assets/
+
+# Build output: compiled plugins, the VPK (contains TF2 content), the player zip.
+/build/
+
+# Local SourceMod compiler for tools/build_plugins.ps1
+/tools/sourcemod/
+
+# Python / editor clutter
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini

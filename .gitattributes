@@ -1,0 +1,17 @@
+* text=auto
+
+# Windows scripts must keep CRLF line endings to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.sp  text eol=lf
+*.inc text eol=lf
+*.py  text eol=lf
+*.md  text eol=lf
+
+*.smx binary
+*.vpk binary
+*.mdl binary
+*.vtf binary
+*.wav binary

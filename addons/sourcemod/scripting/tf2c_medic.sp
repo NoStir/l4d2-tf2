@@ -7,7 +7,8 @@
  *
  * With Medigun mode out, click a Survivor to lock on and heal them continuously.
  * Click the same Survivor or empty space to stop; click another to switch.
- * Secondary fire activates a full charge. This first
+ * Reload activates a full charge (secondary fire stays the normal shove, so the
+ * Medic can still push infected away). This first
  * pass uses a lightweight beam and the Survivor's existing weapon model; a
  * custom TF2 Medigun model can be added with the class-model asset work later.
  */
@@ -31,7 +32,8 @@ ConVar g_cvChargeSeconds;
 ConVar g_cvUberDuration;
 ConVar g_cvRange;
 
-Handle g_hThinkTimer;
+ConVar g_cvPillsDecay;
+
 int g_iBeamSprite = -1;
 int g_iActiveUbers;
 
@@ -77,19 +79,32 @@ public void OnPluginStart()
 	g_cvRange = CreateConVar("tf2c_medic_range", "450.0",
 		"Maximum Medigun healing range in game units.", FCVAR_NONE, true, 64.0, true, 1200.0);
 	HookConVarChange(g_cvEnabled, ConVarChanged_Enabled);
+	g_cvPillsDecay = FindConVar("pain_pills_decay_rate");
 
 	RegConsoleCmd("sm_heal", Command_Heal, "Medic: toggle Medigun mode");
 	RegConsoleCmd("sm_uber", Command_Uber, "Medic: activate a full UberCharge");
 	HookEvent("player_death", Event_PlayerDeath);
 
-	g_iBeamSprite = PrecacheModel(BEAM_SPRITE, true);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
 			HookClient(client);
 	}
+}
 
-	g_hThinkTimer = CreateTimer(MEDIC_TICK, Timer_MedicThink, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+// Precaches and the think timer are per map: the precache table is rebuilt and
+// TIMER_FLAG_NO_MAPCHANGE timers are killed on every map change. SourceMod also
+// calls this when the plugin is loaded mid-map.
+public void OnMapStart()
+{
+	g_iBeamSprite = PrecacheModel(BEAM_SPRITE, true);
+
+	// Game time restarts with the map, so an Uber end time from the last map is meaningless.
+	for (int client = 1; client <= MaxClients; client++)
+		StopUber(client, false);
+	g_iActiveUbers = 0;
+
+	CreateTimer(MEDIC_TICK, Timer_MedicThink, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public void OnAllPluginsLoaded()
@@ -100,12 +115,6 @@ public void OnAllPluginsLoaded()
 
 public void OnPluginEnd()
 {
-	if (g_hThinkTimer != null)
-	{
-		delete g_hThinkTimer;
-		g_hThinkTimer = null;
-	}
-
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -188,7 +197,7 @@ public Action Command_Heal(int client, int args)
 	else
 	{
 		g_bMedigunOut[client] = true;
-		PrintToChat(client, "\x04[TF2C]\x01 Medigun ready: click a Survivor to heal. Click them again or click empty space to stop. \x05!uber\x01 or secondary fire when full.");
+		PrintToChat(client, "\x04[TF2C]\x01 Medigun ready: click a Survivor to heal. Click them again or click empty space to stop. \x05!uber\x01 or reload when full.");
 	}
 
 	return Plugin_Handled;
@@ -231,11 +240,12 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if ((buttons & IN_ATTACK) && !(lastButtons & IN_ATTACK))
 		SelectHealTarget(client);
 
-	if ((buttons & IN_ATTACK2) && !(lastButtons & IN_ATTACK2))
+	if ((buttons & IN_RELOAD) && !(lastButtons & IN_RELOAD))
 		TryActivateUber(client);
 
-	// In Medigun mode the Medic's normal gun should not fire instead.
-	buttons &= ~(IN_ATTACK | IN_ATTACK2);
+	// In Medigun mode the Medic's normal gun should not fire or reload instead.
+	// Secondary fire is left alone: it's L4D2's shove.
+	buttons &= ~(IN_ATTACK | IN_RELOAD);
 	return Plugin_Changed;
 }
 
@@ -404,13 +414,25 @@ void HealTarget(int medic, int target)
 	if (maxHealth <= 0)
 		maxHealth = 100;
 
+	// Permanent + temporary (pills/adrenaline) health can't pass max, same as the Dispenser.
+	int cap = maxHealth - RoundToCeil(GetTempHealth(target));
 	int health = GetClientHealth(target);
 	float pending = g_cvHealRate.FloatValue * MEDIC_TICK + g_fHealRemainder[medic];
 	int amount = RoundToFloor(pending);
 	g_fHealRemainder[medic] = pending - float(amount);
 
-	if (amount > 0 && health < maxHealth)
-		SetEntityHealth(target, health + (amount > maxHealth - health ? maxHealth - health : amount));
+	if (amount > 0 && health < cap)
+		SetEntityHealth(target, health + (amount > cap - health ? cap - health : amount));
+}
+
+float GetTempHealth(int client)
+{
+	float buffer = GetEntPropFloat(client, Prop_Send, "m_healthBuffer");
+	if (buffer <= 0.0)
+		return 0.0;
+	float decay = g_cvPillsDecay != null ? g_cvPillsDecay.FloatValue : 0.27;
+	float temp = buffer - (GetGameTime() - GetEntPropFloat(client, Prop_Send, "m_healthBufferTime")) * decay;
+	return temp > 0.0 ? temp : 0.0;
 }
 
 void DrawHealingBeam(int medic, int target)
@@ -435,7 +457,7 @@ void ShowMedicHint(int client, float now)
 
 	int charge = RoundToFloor(g_fCharge[client]);
 	if (charge >= 100)
-		PrintHintText(client, "MEDIGUN | UBER READY - secondary fire or !uber");
+		PrintHintText(client, "MEDIGUN | UBER READY - reload or !uber");
 	else if (g_iHealTarget[client] > 0 && IsValidHealPatient(client, g_iHealTarget[client]))
 	{
 		char name[MAX_NAME_LENGTH];

@@ -96,11 +96,14 @@ and muzzle flashes / rocket trails use L4D2's weapon particles.
 **Commands:** `!heal` toggles Medigun mode. While it is out, click a nearby Survivor to lock
 on and heal them continuously (24 HP/s by default) while they remain in range and visible.
 Click the same Survivor or empty space to stop healing; click another Survivor to switch.
-Healing builds ÜberCharge. At 100%, use `!uber` or secondary fire. A full charge lasts
+Healing builds ÜberCharge. At 100%, use `!uber` or reload. A full charge lasts
 8 seconds and protects the Medic and the selected patient when it is activated. The default
 charge time is 40 seconds of connected healing.
 
-Medigun mode blocks the currently equipped gun from firing and draws a simple blue beam while
+Secondary fire stays the normal shove. Healing respects temporary (pills/adrenaline) health
+the same way the Dispenser does.
+
+Medigun mode blocks the currently equipped gun from firing or reloading and draws a simple blue beam while
 healing. This first pass does not include a TF2 first-person Medigun model or overhealing.
 The healing rate, range, charge time and duration are configurable with `tf2c_medic_*`
 ConVars. No additional player VPK assets are needed for this version.
@@ -228,9 +231,10 @@ Medic:
 - [ ] Clicking a nearby Survivor locks healing on them while they stay in range and visible
 - [ ] Clicking the same Survivor or empty space stops healing; clicking another switches target
 - [ ] Charge reaches 100% after the configured time and stops increasing while full
-- [ ] `!uber` and secondary fire both activate a full charge
+- [ ] `!uber` and reload both activate a full charge; shove still works in Medigun mode
 - [ ] ÜberCharge protects the Medic and the aimed-at patient for its configured duration
 - [ ] Death, disconnect, class change and disabling the plugin clean up Medic state
+- [ ] Healing and the beam still work after a map change
 
 ## Roadmap
 

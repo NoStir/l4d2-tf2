@@ -131,33 +131,46 @@ folder into `left4dead2\` on the server. The plugin adds them to the server's do
 list, so players get them when they join. A player can also copy them in by hand, then
 run `snd_rebuildaudiocache` in the console once.
 
-## Test server setup (Windows, local)
+## Test server setup (Windows)
 
-1. **Install the L4D2 dedicated server** with [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD):
-   ```
-   steamcmd +force_install_dir C:\l4d2server +login anonymous +app_update 222860 validate +quit
+The server is installed with SteamCMD into its own folder (`C:\L4D2` here), not through
+the Steam app, and started with the scripts in `tools\server\`.
+
+1. **Install the L4D2 dedicated server** with [SteamCMD](https://developer.valvesoftware.com/wiki/SteamCMD)
+   (unzip it to `C:\steamcmd`). About 9.4 GB:
+   ```powershell
+   & "C:\steamcmd\steamcmd.exe" +force_install_dir C:\L4D2 +login anonymous +app_update 222860 validate +quit
    ```
 2. **Install Metamod:Source and SourceMod** (latest stable for both) into
-   `C:\l4d2server\left4dead2\`, from metamodsource.net and sourcemod.net.
-3. **Install the plugins.** Copy `build\tf2classes.smx` and `build\tf2c_engineer.smx` into
-   `left4dead2\addons\sourcemod\plugins\`, and `build\tf2c_assets.vpk` into
-   `left4dead2\addons\` (on the server and for every player). To rebuild them, run
-   `toolsuild_plugins.ps1` (see CONTRIBUTING.md).
-4. **Start the server:**
-   ```
-   srcds.exe -console -game left4dead2 +map c1m1_hotel +sv_lan 1
-   ```
-5. **Join it.** In L4D2, open the console and run `connect 127.0.0.1`.
-   Type `!class` in chat.
+   `C:\L4D2\left4dead2\`, from metamodsource.net and sourcemod.net.
+3. **Install the plugins and add-on.** `.\build -Install` builds the plugins and copies them
+   into `C:\L4D2\left4dead2\addons\sourcemod\plugins\`. Copy `build\tf2c_assets.vpk` into
+   `C:\L4D2\left4dead2\addons\` and the `sound` folder from `assets\tf2c_sounds\` into
+   `C:\L4D2\left4dead2\`.
+4. **Copy the scripts** from `tools\server\` into `C:\L4D2\`:
+   - `start-server.bat [map] [mode]` starts it (default `c5m2_park survival`).
+   - `update-server.bat` updates it through SteamCMD (server closed first).
+5. **Start it** with `start-server.bat`, then join from L4D2's console with
+   `connect <this PC's LAN IP>:27016` (the script prints the exact command). Type `!class` in chat.
+
+**Why the start script is more than one line:**
+- **Steam:** L4D2's server ships a very old `steam_api.dll` that looks in the registry for a
+  running Steam app and plugs into it. That makes Steam show you "playing Left 4 Dead 2",
+  stops you launching the game on the same PC, and has the server borrow your login.
+  `start-server.ps1` hides that one registry value (`HKCU\Software\Valve\Steam\ActiveProcess\SteamClientDll`)
+  for the second or so it takes the server to load its own `bin\steamclient.dll`, then puts it
+  back, and says in green or red whether it worked.
+- **`-ip 0.0.0.0`:** without it srcds binds the first network adapter, which on a PC with
+  Hyper-V is `vEthernet (Default Switch)`, and traffic from the router never reaches it.
+- **Port 27016:** a running L4D2 client takes 27015 for itself.
 
 ## Playing with friends over the internet
 
-1. **Start the server with `tools/start_server.ps1`** (`-Map`, `-Mode` optional). It passes
-   `-ip` with the LAN address: without it srcds binds the first adapter, which on a PC with
-   Hyper-V is `vEthernet (Default Switch)`, and forwarded traffic never reaches it.
-2. **Forward port 27015** (UDP, plus TCP) on the router to this PC's LAN address, and
-   reserve that address for this PC in the router's DHCP settings so it doesn't change.
-3. Friends run `connect <your public IP>:27015` in the console.
+1. **Forward port 27016** (UDP, plus TCP) on the router to the server PC's LAN address, and
+   reserve that address for the PC in the router's DHCP settings so it doesn't change.
+2. Start the server with `start-server.bat`.
+3. Friends run `connect <your public IP>:27016` in the console. From the server PC itself, use
+   the LAN address instead: most routers can't loop back to your own public IP.
 
 ## Test checklist
 

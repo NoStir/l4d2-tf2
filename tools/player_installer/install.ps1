@@ -143,6 +143,6 @@ Say "     'Allow Developer Console' under Options > Keyboard/Mouse)."
 Say "  3. Type  snd_rebuildaudiocache  and press Enter."
 Say "  4. Restart the game. (L4D2 only plays new sounds after this.)"
 Say ""
-Say "Then join the server from the console:  connect <the host's IP>:27015"
+Say "Then join the server from the console:  connect <the host's IP>:27016"
 Say ""
 if (-not $NoPause) { Read-Host "Press Enter to close" }

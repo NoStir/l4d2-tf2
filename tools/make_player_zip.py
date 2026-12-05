@@ -23,7 +23,7 @@ EASY WAY
 4. First time only: start L4D2, open the console (~ key), type
        snd_rebuildaudiocache
    press Enter, then restart the game. (L4D2 only plays new sounds after this.)
-5. Join the server from the console with:  connect <host's IP>:27015
+5. Join the server from the console with:  connect <host's IP>:27016
 
 BY HAND (if the installer doesn't work)
 1. Close Left 4 Dead 2.

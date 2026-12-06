@@ -1,4 +1,4 @@
-# TF2 Classes for L4D2
+# TF2 Classes Mod for L4D2!
 
 A free fan mod: play as the nine TF2 classes as Survivors in Left 4 Dead 2.
 Built as a SourceMod plugin running on a dedicated server.
